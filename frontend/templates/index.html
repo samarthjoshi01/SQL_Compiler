@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SQL Compiler (CSV)</title>
+    <style>
+      :root {
+        --bg1: #0b1020;
+        --bg2: #141a33;
+        --card: rgba(255, 255, 255, 0.08);
+        --card2: rgba(255, 255, 255, 0.10);
+        --text: rgba(255, 255, 255, 0.92);
+        --muted: rgba(255, 255, 255, 0.70);
+        --border: rgba(255, 255, 255, 0.18);
+        --accent: #7c3aed;
+        --accent2: #06b6d4;
+        --danger: #ef4444;
+        --ok: #22c55e;
+      }
+
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(1200px 600px at 10% 10%, rgba(124, 58, 237, 0.35), transparent 55%),
+          radial-gradient(900px 500px at 90% 30%, rgba(6, 182, 212, 0.30), transparent 55%),
+          linear-gradient(180deg, var(--bg1), var(--bg2));
+      }
+
+      .page {
+        min-height: 100vh;
+        padding: 28px 18px 44px;
+        display: flex;
+        justify-content: center;
+      }
+
+      .container {
+        width: min(1100px, 100%);
+      }
+
+      .header {
+        display: flex;
+        gap: 12px;
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 28px;
+        letter-spacing: 0.2px;
+      }
+      .subtitle { color: var(--muted); margin: 0; }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 14px;
+      }
+
+      @media (max-width: 900px) {
+        .grid { grid-template-columns: 1fr; }
+      }
+
+      .card {
+        border: 1px solid var(--border);
+        background: var(--card);
+        backdrop-filter: blur(10px);
+        border-radius: 14px;
+        padding: 14px;
+      }
+
+      label {
+        display: inline-block;
+        margin-bottom: 6px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      textarea, input[type="text"], input:not([type]) {
+        width: 100%;
+        border: 1px solid var(--border);
+        background: rgba(0, 0, 0, 0.25);
+        color: var(--text);
+        border-radius: 12px;
+        padding: 10px 12px;
+        outline: none;
+      }
+
+      textarea {
+        min-height: 260px;
+        resize: vertical;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+        line-height: 1.4;
+      }
+
+      input[type="file"] {
+        width: 100%;
+        border: 1px dashed var(--border);
+        border-radius: 12px;
+        padding: 10px 12px;
+        background: rgba(0, 0, 0, 0.15);
+        color: var(--muted);
+      }
+
+      .actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-top: 10px;
+      }
+
+      button {
+        border: 0;
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: linear-gradient(90deg, var(--accent), var(--accent2));
+        color: white;
+        font-weight: 650;
+        cursor: pointer;
+      }
+
+      .hint {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      pre {
+        margin: 0;
+        white-space: pre-wrap;
+        word-break: break-word;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: rgba(0, 0, 0, 0.35);
+        padding: 12px;
+        overflow: auto;
+        max-height: 45vh;
+      }
+
+      .pill {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--card2);
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .status-ok { color: var(--ok); }
+      .status-bad { color: var(--danger); }
+      hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
+      code { color: rgba(255,255,255,0.92); }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="container">
+        <div class="header">
+          <div>
+            <h1>SQL Compiler (CSV)</h1>
+            <p class="subtitle">Lexing → Parsing → Semantic checks → Execution (CSV)</p>
+          </div>
+          <span class="pill">Local UI • Flask</span>
+        </div>
+
+        <form action="/run" method="post" enctype="multipart/form-data">
+          <div class="grid">
+            <div class="card">
+              <label for="sql"><strong>SQL query</strong></label>
+              <textarea id="sql" name="sql" spellcheck="false">{{ sql }}</textarea>
+              <div class="actions">
+                <button type="submit">Run</button>
+                <p class="hint">Try: <code>SELECT name,age FROM students WHERE city = 'Pune';</code></p>
+              </div>
+            </div>
+
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                <strong>Optional: upload CSV as table</strong>
+                {% if upload_message %}
+                  <span class="pill">{{ upload_message }}</span>
+                {% endif %}
+              </div>
+              <div style="height:10px"></div>
+
+              <label for="table_name">Table name</label>
+              <input id="table_name" name="table_name" value="{{ table_name }}" placeholder="e.g. students2" />
+
+              <div style="height:10px"></div>
+              <label for="csv">CSV file</label>
+              <input id="csv" name="csv" type="file" accept=".csv" />
+
+              <div style="height:12px"></div>
+              <p class="hint">Query it with <code>FROM students2</code> (saved as <code>data/students2.csv</code>).</p>
+            </div>
+          </div>
+        </form>
+
+        {% if returncode is not none %}
+          <div style="height:14px"></div>
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <h2 style="margin:0">Backend output</h2>
+              {% if returncode == 0 %}
+                <span class="pill status-ok">Exit code: {{ returncode }}</span>
+              {% else %}
+                <span class="pill status-bad">Exit code: {{ returncode }}</span>
+              {% endif %}
+            </div>
+
+            {% if stdout %}
+              <div style="height:10px"></div>
+              <h3 style="margin:0 0 8px">stdout</h3>
+              <pre>{{ stdout }}</pre>
+            {% endif %}
+
+            {% if stderr %}
+              <div style="height:10px"></div>
+              <h3 style="margin:0 0 8px">stderr</h3>
+              <pre>{{ stderr }}</pre>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        <hr />
+        <p class="hint">INNER JOIN demo: <code>SELECT students.name,marks.subject FROM students INNER JOIN marks ON students.id = marks.id;</code></p>
+      </div>
+    </div>
+  </body>
+</html>
